@@ -5,7 +5,26 @@ This file records all notable changes to nabraMPC.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0]
+
+### Added
+
+- CORDS page: a grid of the 56 boards, FROM and TO, the jacks of a board, the cord types, ADD and DELETE, and a
+  list of 5 cords.
+- PATCH page: all cords in one list of 9 rows.
+- Q-Links on CORDS: From Board, From Jack, To Board, To Jack, Cord, list scroll.
+- The number of cords is saved with the project and in the programs.
+
+### Changed
+
+- The cords are a list without gaps. A project from 0.1.0 with gaps between its cords loads with the gaps removed.
+  The sound does not change.
+
+### Removed
+
+- The pages 1-4 to 29-32 and the Board → Jack panel.
+
+## [0.1.0]
 
 ### Added
 

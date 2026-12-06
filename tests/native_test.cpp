@@ -105,7 +105,7 @@ int main()
     // ----- parameters -----
     {
         Run r;
-        CHECK(r.p.numParams() == 202, "%d parameters", r.p.numParams());
+        CHECK(r.p.numParams() == 369, "%d parameters", r.p.numParams());
         CHECK(r.p.numPrograms() == 8, "%d programs", r.p.numPrograms());
         for (int k = 0; k < kNumKnobs; ++k) std::printf("%s%s", k ? ", " : "Volumes: ", r.p.param(kVol0 + k).name.c_str());
         std::printf("\n");
@@ -234,71 +234,150 @@ int main()
         CHECK(std::fabs(r.p.engine_.conns[0].gain - want) < 1e-7f, "Cap cord after a switch to 1x: %.7f, want %.7f (2x %.7f)",
               r.p.engine_.conns[0].gain, want, at2x);
     }
-    // ----- the panel -----
+    // ----- 0.2.0: the CORDS and PATCH pages -----
+    auto cellOf = [](const char* name) { for (int c = 0; c < kNumCells; ++c) if (boardName(c) == name) return c; return -1; };
     {
         Run r;
-        std::string s;
-        auto tap = [&](int tx, int row) {   // press on a row, then the MPC's reset (x = 0, then y = 0)
-            const float ph = flist::padHeight(kRows), y = 1.0f - (row * flist::kPitch + 20) / ph;
+        auto text = [&](int idx) { std::string t; r.p.formatValue(idx, r.p.get(idx), t); return t; };
+        auto row = [&](int rr) { return text(kRowNum0 + rr) + "|" + text(kRowFrom0 + rr) + "|" + text(kRowCord0 + rr) + "|" + text(kRowTo0 + rr); };
+        auto tile = [&](const char* b) { return r.p.getInt(kTile0 + cellOf(b)); };
+        auto tap = [&](int tx, int rows, int rr) {   // press on a row, then the MPC's reset (x = 0, then y = 0)
+            const float ph = flist::padHeight(rows), y = 1.0f - (rr * flist::kPitch + 20) / ph;
             r.p.setNormalised(tx, 0.5f); r.p.setNormalised(tx + 1, y); waitWorker();
             r.p.setNormalised(tx, 0.0f); waitWorker();
             r.p.setNormalised(tx + 1, 0.0f); waitWorker();
         };
-        auto rowText = [&](int idx) { std::string t; r.p.formatValue(idx, 0, t); return t; };
-        auto amberRows = [&](int sel0) { std::string a; for (int i = 0; i < kRows; ++i) if (r.p.getNormalised(sel0 + i) > 0.5f) a += std::to_string(i) + " "; return a; };
-
-        // closed panel: a Boards knob turn goes back to 0.5 and scrolls nothing (N10)
+        auto setInt = [&](int i, int v) { r.p.set(i, (float)v); waitWorker(); };
+        auto from = [&](int s) { return fromTable()[(size_t)r.p.getInt(kSlot0 + 3 * s)].name; };
+        auto to = [&](int s) { return toTable()[(size_t)r.p.getInt(kSlot0 + 3 * s + 1)].name; };
         waitWorker();
-        r.p.setNormalised(kBoardsKnob, 0.6f); waitWorker();
-        CHECK(r.p.getNormalised(kBoardsKnob) == 0.5f, "closed panel: Boards knob not back at 0.5");
-        CHECK(rowText(kBoardsKnob).empty(), "closed panel: Boards knob text '%s'", rowText(kBoardsKnob).c_str());
-
-        // From 1 (Kee1 KEY): Kee1 picked and amber, KEY amber (N8)
-        r.p.set(kPick, 1.0f); waitWorker();
-        CHECK(rowText(kTitle) == "FROM 1", "title '%s'", rowText(kTitle).c_str());
-        CHECK(rowText(kBdRow0) == "Off" && rowText(kBdRow0 + 1) == "Kee1", "Boards rows '%s', '%s'", rowText(kBdRow0).c_str(), rowText(kBdRow0 + 1).c_str());
-        CHECK(amberRows(kBdSel0) == "1 ", "amber Boards rows: %s", amberRows(kBdSel0).c_str());
-        CHECK(rowText(kJkRow0) == "KEY" && amberRows(kJkSel0) == "0 ", "Jacks row 0 '%s', amber %s", rowText(kJkRow0).c_str(), amberRows(kJkSel0).c_str());
-        CHECK(rowText(kBoardsKnob) == "1 / 57", "Boards knob text '%s'", rowText(kBoardsKnob).c_str());
-        // a tap on Jacks row 2 sets that jack and closes
-        tap(kJkTX, 2);
-        CHECK(r.p.getInt(kPick) == 0, "panel still open after a jack tap");
-        CHECK(fromTable()[(size_t)r.p.getInt(kSlot0)].name == "Kee1 TRIG", "From 1 after the tap: %s", fromTable()[(size_t)r.p.getInt(kSlot0)].name.c_str());
-        std::printf("after a tap on Jacks row 3: From 1 = %s\n", fromTable()[(size_t)r.p.getInt(kSlot0)].name.c_str());
+        CHECK(text(kCordsInUse) == "7 cords", "count text '%s'", text(kCordsInUse).c_str());
+        CHECK(row(0) == "1|Kee1 KEY|Wire|Sine5 key", "row 1 '%s'", row(0).c_str());
+        CHECK(row(6) == "7|Trang1 OBJET A|100k|Sine5 fm", "row 7 '%s'", row(6).c_str());
+        CHECK(row(7) == "|||", "row 8 '%s'", row(7).c_str());
+        CHECK(r.p.getNormalised(kRowSel0) == 1.0f && r.p.getNormalised(kRowSel0 + 1) == 0.5f && r.p.getNormalised(kRowSel0 + 7) == 0.0f, "row flags");
+        // tiles (U30): cord 1 Kee1 -> Sine5; Trang1 and Port1 cabled
+        CHECK(tile("Kee1") == 2 && tile("Sine5") == 3 && tile("Trang1") == 1 && tile("Port1") == 1 && tile("Slope1") == 0,
+              "tiles Kee1 %d Sine5 %d Trang1 %d Port1 %d Slope1 %d", tile("Kee1"), tile("Sine5"), tile("Trang1"), tile("Port1"), tile("Slope1"));
+        // the jack strip: From = Kee1 outputs, KEY lit; the knobs
+        CHECK(r.p.getInt(kJackCount) == (int)jacksByCell(false)[(size_t)cellOf("Kee1")].size() && r.p.getInt(kJackLit) == 1 && text(kJackText0) == "KEY",
+              "strip: %d jacks, lit %d, first '%s'", r.p.getInt(kJackCount), r.p.getInt(kJackLit), text(kJackText0).c_str());
+        CHECK(r.p.getInt(kFromBoard) == cellOf("Kee1") + 1 && text(kFromJack) == "KEY" && text(kToJack) == "key", "knobs: board %d, jacks '%s' '%s'",
+              r.p.getInt(kFromBoard), text(kFromJack).c_str(), text(kToJack).c_str());
+        // TO: the boards without inputs dim, the selected ones not (U20, U30)
+        setInt(kEnd, 1);
+        CHECK(tile("Pow1") == 4 && tile("Duo1") == 4 && tile("Kee1") == 2 && tile("Slope1") == 0, "TO tiles Pow1 %d Duo1 %d Kee1 %d", tile("Pow1"), tile("Duo1"), tile("Kee1"));
+        setInt(kBoardTap, cellOf("Pow1") + 1);   // ignored while TO
+        CHECK(r.p.getInt(kBoardTap) == 0 && r.p.getInt(kJackCount) == (int)jacksByCell(true)[(size_t)cellOf("Sine5")].size(), "Pow1 tap while TO changed the strip");
+        // FROM: a tile tap shows Port1's jacks, nothing lit, the cord unchanged (U28); a jack tap sets it and switches to TO (U13)
+        setInt(kEnd, 0);
+        setInt(kBoardTap, cellOf("Port1") + 1);
+        CHECK(r.p.getInt(kJackCount) == 2 && r.p.getInt(kJackLit) == 0 && text(kJackText0) == "OUT A" && from(0) == "Kee1 KEY",
+              "Port1 tap: %d jacks, lit %d, '%s', From 1 %s", r.p.getInt(kJackCount), r.p.getInt(kJackLit), text(kJackText0).c_str(), from(0).c_str());
+        CHECK(tile("Port1") == 6 && tile("Kee1") == 2, "pending outline: Port1 %d (want 6 = cabled + amber outline), Kee1 %d", tile("Port1"), tile("Kee1"));
+        setInt(kJackSel, 2);
+        CHECK(from(0) == "Port1 OUT B" && r.p.getInt(kEnd) == 1, "jack tap: From 1 %s, end %d", from(0).c_str(), r.p.getInt(kEnd));
+        CHECK(r.p.getInt(kJackLit) >= 1 && r.p.getInt(kJackSel) == 0 && text(kJackText0 + r.p.getInt(kJackLit) - 1) == "key", "after the From pick the strip shows To: lit %d", r.p.getInt(kJackLit));
         r.render(128);
-        CHECK(r.p.cables()[0].src.cell == fromTable()[(size_t)r.p.getInt(kSlot0)].cell, "patch did not follow the jack tap");
-        CHECK(rowText(kTitle).empty() && amberRows(kBdSel0).empty(), "closed panel still shows title '%s' / amber rows", rowText(kTitle).c_str());
-
-        // reopen the same control: opens again
-        r.p.set(kPick, 1.0f); waitWorker();
-        CHECK(rowText(kTitle) == "FROM 1", "reopen: title '%s'", rowText(kTitle).c_str());
-        // a Boards knob turn while open scrolls one row
-        r.p.setNormalised(kBoardsKnob, 0.6f); waitWorker();
-        CHECK(rowText(kBoardsKnob) == "2 / 57" && r.p.getNormalised(kBoardsKnob) == 0.5f, "open panel: Boards knob '%s'", rowText(kBoardsKnob).c_str());
-        r.p.setNormalised(kBoardsKnob, 0.4f); waitWorker();
-        // tap Off: From 1 = Off, closed
-        tap(kBdTX, 0);
-        CHECK(r.p.getInt(kSlot0) == 0 && r.p.getInt(kPick) == 0, "Off tap: From 1 = %d, Pick = %d", r.p.getInt(kSlot0), r.p.getInt(kPick));
-        // X (Pick = 0) closes without a change
-        r.p.set(kPick, 1.0f); waitWorker();
-        r.p.set(kPick, 0.0f); waitWorker();
-        CHECK(r.p.getInt(kSlot0) == 0, "X changed From 1");
-
-        // To 1: the boards without inputs are not in the list (P20); a tap on a board, then a jack
-        r.p.set(kPick, 2.0f); waitWorker();
-        CHECK(rowText(kTitle) == "TO 1", "title '%s'", rowText(kTitle).c_str());
-        CHECK(rowText(kBoardsKnob).find("/ 50") != std::string::npos, "To boards count: %s", rowText(kBoardsKnob).c_str());
-        r.p.setNormalised(kBoardsKnob, 0.4f);   // (scroll up to the top in steps)
-        for (int i = 0; i < 60; ++i) { r.p.setNormalised(kBoardsKnob, 0.4f); waitWorker(); if (rowText(kBoardsKnob).rfind("1 /", 0) == 0) break; }
-        CHECK(rowText(kBdRow0) == "Off" && rowText(kBdRow0 + 1) == "Slope1", "To boards start '%s', '%s'", rowText(kBdRow0).c_str(), rowText(kBdRow0 + 1).c_str());
-        bool noInputs = false;
-        for (const auto& e : toTable()) for (const char* b : {"Pow", "Kee", "Duo", "Wheel", "Tick"}) if (e.name.rfind(b, 0) == 0) noInputs = true;
-        CHECK(!noInputs, "To list has a board without inputs");
-        tap(kBdTX, 1);   // Slope1
-        CHECK(rowText(kJkRow0) == "vert" && r.p.getInt(kPick) == 2, "Slope1 jacks: '%s'", rowText(kJkRow0).c_str());
-        tap(kJkTX, 2);   // invert
-        CHECK(toTable()[(size_t)r.p.getInt(kSlot0 + 1)].name == "Slope1 invert" && r.p.getInt(kPick) == 0,
-              "To 1 after the tap: %s", toTable()[(size_t)r.p.getInt(kSlot0 + 1)].name.c_str());
+        CHECK(r.p.cables()[0].src.cell == cellOf("Port1"), "patch did not follow the jack tap");
+        CHECK(tile("Port1") == 2, "Port1 after the pick: %d (want 2, no outline)", tile("Port1"));
+        // a tap on the lit From jack also switches to TO
+        setInt(kEnd, 0);
+        {
+            const int lit = r.p.getInt(kJackLit);
+            setInt(kJackSel, lit);
+            CHECK(lit == 2 && from(0) == "Port1 OUT B" && r.p.getInt(kEnd) == 1, "lit jack tap: lit %d, From 1 %s, end %d", lit, from(0).c_str(), r.p.getInt(kEnd));
+        }
+        // knobs (U29): From Board -> Slope3 keeps jack 2; Off; To Jack clamps; Cord
+        setInt(kFromBoard, cellOf("Slope3") + 1);
+        CHECK(from(0) == "Slope3 ANGLE A", "From Board knob -> %s", from(0).c_str());
+        setInt(kFromBoard, 0);
+        CHECK(r.p.getInt(kSlot0) == 0 && row(0) == "1|Off|Wire|Sine5 key", "From Board Off: row '%s'", row(0).c_str());
+        setInt(kToJack, 8);
+        CHECK(to(0) == toTable()[(size_t)jacksByCell(true)[(size_t)cellOf("Sine5")].back()].name, "To Jack clamp -> %s", to(0).c_str());
+        setInt(kCordEdit, 4);
+        CHECK(r.p.getInt(kSlot0 + 2) == 4 && text(kRowCord0) == "Cap", "Cord knob");
+        // ADD (U10)
+        setInt(kAction, 1);
+        CHECK(r.p.getInt(kCordsInUse) == 8 && r.p.getInt(kSel) == 7 && r.p.getInt(kEnd) == 0 && r.p.getInt(kAction) == 0, "ADD: count %d sel %d end %d",
+              r.p.getInt(kCordsInUse), r.p.getInt(kSel), r.p.getInt(kEnd));
+        CHECK(r.p.scroll_ == 3, "ADD did not scroll to cord 8 (scroll %d)", r.p.scroll_);
+        CHECK(row(4) == "8|Off|Wire|Off", "ADD row '%s'", row(4).c_str());
+        CHECK(tile("Port1") == 1 && tile("Kee1") == 1, "ADD: no tile lit as selected");
+        // the unfinished cord survives a reload (U35)
+        {
+            std::vector<uint8_t> chunk = r.p.internalSaveState();
+            Run b;
+            b.p.internalLoadState(chunk.data(), chunk.size());
+            b.p.reset();
+            b.render(128); waitWorker();
+            CHECK(b.p.getInt(kCordsInUse) == 8 && b.p.getInt(kSlot0 + 21) == 0, "reload: count %d", b.p.getInt(kCordsInUse));
+        }
+        // DELETE (U9, U31): delete cord 3 of the 8: cords 4-8 move up, cord 3 (was 4) selected
+        const std::string was4 = from(3) + ">" + to(3);
+        setInt(kSel, 2);
+        setInt(kAction, 2);
+        CHECK(r.p.getInt(kCordsInUse) == 7 && r.p.getInt(kSel) == 2 && from(2) + ">" + to(2) == was4 && r.p.getInt(kSlot0 + 21) == 0,
+              "DELETE: count %d sel %d cord 3 %s", r.p.getInt(kCordsInUse), r.p.getInt(kSel), (from(2) + ">" + to(2)).c_str());
+        // the last cord deleted -> the new last one selected
+        setInt(kSel, 6);
+        setInt(kAction, 2);
+        CHECK(r.p.getInt(kCordsInUse) == 6 && r.p.getInt(kSel) == 5, "DELETE last: count %d sel %d", r.p.getInt(kCordsInUse), r.p.getInt(kSel));
+        // PATCH: a tap on row 6 selects cord 6 and scrolls CORDS to it (U36)
+        setInt(kSel, 0);
+        r.p.scroll_ = 0; waitWorker();
+        tap(kPatchTX, kListRows, 5);
+        CHECK(r.p.getInt(kSel) == 5 && r.p.scroll_ == 1, "PATCH tap: sel %d scroll %d", r.p.getInt(kSel), r.p.scroll_);
+        // CORDS: a tap on row 1 (shared scroll 1) selects cord 2
+        tap(kCordsTX, kCordsRows, 0);
+        CHECK(r.p.getInt(kSel) == 1, "CORDS tap: sel %d", r.p.getInt(kSel));
+        // the scroll knob rests at 0.5
+        r.p.setNormalised(kScrollKnob, 0.4f); waitWorker();
+        CHECK(r.p.scroll_ == 0 && r.p.getNormalised(kScrollKnob) == 0.5f, "scroll knob: scroll %d", r.p.scroll_);
+        // all deleted (U33): dark tiles, no jacks, the knobs and taps do nothing, ADD works
+        for (int i = 0; i < 10; ++i) setInt(kAction, 2);
+        CHECK(r.p.getInt(kCordsInUse) == 0 && text(kCordsInUse) == "0 cords" && r.p.getInt(kJackCount) == 0 && tile("Port1") == 0 && row(0) == "|||",
+              "empty: count %d jacks %d", r.p.getInt(kCordsInUse), r.p.getInt(kJackCount));
+        setInt(kFromBoard, 5);
+        setInt(kBoardTap, 3);
+        CHECK(r.p.getInt(kFromBoard) == 0 && r.p.getInt(kJackCount) == 0 && r.p.getInt(kSlot0) == 0, "empty: knob or tap acted");
+        setInt(kAction, 1);
+        CHECK(r.p.getInt(kCordsInUse) == 1 && row(0) == "1|Off|Wire|Off", "ADD on empty: '%s'", row(0).c_str());
+        // a program sets the count and the selection
+        r.p.setProgram(4); waitWorker();
+        CHECK(r.p.getInt(kCordsInUse) == 8 && r.p.getInt(kSel) == 0 && text(kCordsInUse) == "8 cords", "program 5: count %d", r.p.getInt(kCordsInUse));
+    }
+    // ----- a 0.1.0 project (NbP1, gaps) is packed on load, and the sound does not change (U19) -----
+    {
+        // Kee Sings with Off slots before cords 1, 4 and 7 (as a 0.1.0 user could leave it)
+        const std::vector<float> kee = slotValues(3);
+        Run gap;
+        int dst = 0;
+        std::vector<float> v(3 * kNumSlots, 0.0f);
+        for (int s = 0; s < 7; ++s) { if (s == 0 || s == 3 || s == 6) ++dst; for (int k = 0; k < 3; ++k) v[(size_t)(3 * dst + k)] = kee[(size_t)(3 * s + k)]; ++dst; }
+        for (int i = 0; i < 3 * kNumSlots; ++i) gap.p.set(kSlot0 + i, v[(size_t)i]);
+        std::vector<uint8_t> chunk = gap.p.internalSaveState();
+        // make it a 0.1.0 state: the extra state tag NbP1 (the count parameter is then whatever the instance has)
+        bool tagged = false;
+        for (size_t i = 0; i + 4 <= chunk.size(); ++i) if (std::memcmp(chunk.data() + i, "NbP2", 4) == 0) { chunk[i + 3] = '1'; tagged = true; }
+        CHECK(tagged, "no NbP2 tag in the state");
+        Run old;
+        old.p.internalLoadState(chunk.data(), chunk.size());
+        old.p.reset();   // the framework calls it on the audio thread after a load (internalProcess)
+        old.render(128); waitWorker();   // reset() on the audio thread, then the worker packs
+        bool packed = old.p.getInt(kCordsInUse) == 7;
+        for (int i = 0; i < 3 * 7; ++i) if (old.p.getInt(kSlot0 + i) != (int)kee[(size_t)i]) packed = false;
+        for (int i = 3 * 7; i < 3 * kNumSlots; ++i) if (old.p.getInt(kSlot0 + i) != 0) packed = false;
+        CHECK(packed, "0.1.0 state not packed: count %d", old.p.getInt(kCordsInUse));
+        // the same note through the gapped and the packed patch
+        Run a, b;
+        for (int i = 0; i < 3 * kNumSlots; ++i) a.p.set(kSlot0 + i, v[(size_t)i]);
+        a.note(48, 100); b.note(48, 100);
+        a.render(44100 * 2); b.render(44100 * 2);
+        float diff = 0;
+        for (size_t i = 0; i < a.L.size(); ++i) diff = std::max(diff, std::max(std::fabs(a.L[i] - b.L[i]), std::fabs(a.R[i] - b.R[i])));
+        std::printf("gapped vs packed Kee Sings, 2 s: max difference %g\n", diff);
+        CHECK(diff == 0.0f, "packing changed the sound (max difference %g)", diff);
     }
     std::printf(failures ? "%d FAILURES\n" : "all checks passed\n", failures);
     return failures ? 1 : 0;
