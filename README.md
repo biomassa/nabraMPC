@@ -1,8 +1,8 @@
 # nabraMPC
 
 nabraMPC is an instrument for Akai MPC standalone hardware (MPC OS 3.10.1 or later). It runs the engine of
-[nabra](https://github.com/femifleming/nabra) by femifleming, a model of the Nabra modular tapestry: 56 boards and
-cords between their jacks. The MPC version has the whole engine, 32 cords and the 20 volumes. The CORDS page shows the
+[nabra](https://github.com/femifleming/nabra) by femifleming, a model of the Nabra, the tapestry synthesizer by Peter
+Blasser: 56 boards and cords between their jacks. The MPC version has the whole engine, 32 cords and the 20 volumes. The CORDS page shows the
 56 boards as a grid.
 
 > This software was developed with the assistance of a LLM.
@@ -68,10 +68,23 @@ A program sets the cords and the number of cords. Master, Oversample and the vol
 From `sdk/`: `python3 tools/build.py plugins-gpl/nabraMPC --target arm64` and `--target native`, then `plugins-gpl/nabraMPC/tests/run.sh`. After a
 parameter or layout change, run `skin/make_skin.py` first.
 
+## Credits
+
+- The Nabra instrument, its design, its modules and their layout, the patch recipes (the programs) and the quoted
+  text in the plugin are by **Peter Blasser**, from his thesis *Stores at the Mall* (MA thesis in Music, Wesleyan
+  University, 2015). The thesis is "In Copyright – Non-Commercial Use Permitted". nabraMPC uses this material with
+  credit, for non-commercial use only.
+- Read the thesis at
+  [Wesleyan Digital Collections](https://digitalcollections.wesleyan.edu/documents/detail/stores-at-the-mall/213035).
+- nabra, the software model of the Nabra, is by [femifleming](https://github.com/femifleming).
+
 ## Licence
 
 AGPL-3.0-or-later (see LICENSE), as nabra. Parts:
 
 - `nabra/`: nabra by femifleming (AGPL-3.0), a submodule (fork github.com/biomassa/nabra).
-- `src/halfband.h`: the 2x down-sampler, ported from the design code of JUCE (AGPL-3.0), the filter that nabra uses.
+- `src/halfband.h`: the 2x down-sampler, ported from the design code of JUCE (Copyright (c) Raw Material Software
+  Limited, AGPL-3.0), the filter that nabra uses.
 - `third_party/finger_list.h`, `third_party/skin_ui.py`: blackdingus skin parts (MIT, `third_party/LICENSE`).
+- `third_party/fonts/DejaVuSans.ttf`: DejaVu Sans 2.37, the font of the text in the skin pictures (Bitstream Vera
+  licence; the DejaVu changes are in the public domain; `third_party/fonts/LICENSE`).

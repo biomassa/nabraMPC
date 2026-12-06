@@ -19,6 +19,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "third_party"))
 import skin_ui as ui   # noqa: E402  (MIT, the blackdingus skin parts: finger-scrolled lists, picture buttons)
+# the text in the pictures: DejaVu Sans from the repository (third_party/fonts, free licence), the same on every machine
+ui.FONT_PATHS = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "third_party", "fonts", "DejaVuSans.ttf")]
+assert os.path.exists(ui.FONT_PATHS[0]), ui.FONT_PATHS[0]
 
 MASTER, OVERSAMPLE, VOL0, SLOT0, SLOTS = 0, 1, 2, 22, 32
 # 0.2.0 parameters (as the enum in src/nabraMPC.cpp; make_skin checks the count against build/params.json)

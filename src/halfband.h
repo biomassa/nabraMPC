@@ -1,5 +1,6 @@
 // halfband.h - the 2x down-sampler of nabra, ported from JUCE.
 //
+// The ported JUCE code: Copyright (c) Raw Material Software Limited, used under the AGPLv3.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Source (JUCE 9.0.5, AGPL-3.0 / commercial; read in full for this port):
