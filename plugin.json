@@ -1,0 +1,24 @@
+{
+  "name": "nabraMPC",
+  "manufacturer": "blackdingus",
+  "version": "0.1.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "BxNb",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file64": "VST/nabrampc-arm64.so",
+  "description": "The nabra modular tapestry (femifleming/nabra) as an MPC instrument: 56 boards, 32 patch cords.",
+  "author": "blackdingus",
+  "url": "",
+  "license": "AGPL-3.0-or-later",
+  "build": {
+    "cxxStd": "c++17",
+    "includeDirs": ["nabra/Source"],
+    "systemIncludeDirs": ["src/shim"],
+    "extraSources": [
+      {"files": ["nabra/Source/Engine.cpp", "nabra/Source/Specs.cpp"]}
+    ]
+  }
+}

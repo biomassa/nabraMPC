@@ -1,0 +1,3 @@
+[submodule "nabra"]
+	path = nabra
+	url = git@github.com:biomassa/nabra.git
