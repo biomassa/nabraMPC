@@ -220,7 +220,11 @@ int main()
             r.render(512);
             for (size_t i = 0; i < r.L.size(); ++i) if (std::fabs(r.L[i]) > 1e-4f) { onset[os] = (int)i; break; }
         }
-        std::printf("onset after note-on: 2x %d samples, 1x %d samples (reported latency %d)\n", onset[0], onset[1], nabrampc::upstreamLatencySamples());
+        std::printf("onset after note-on: 2x %d samples, 1x %d samples\n", onset[0], onset[1]);
+        // no latency report and no added delay at 1x: 1x is not later than 2x (2x has the down-sampler)
+        Run r;
+        CHECK(r.p.info().latencySamples == 0, "reported latency %d (want 0)", r.p.info().latencySamples);
+        CHECK(onset[1] >= 0 && onset[1] <= onset[0], "1x onset %d later than 2x onset %d", onset[1], onset[0]);
     }
     // ----- Cap cords follow an Oversample switch -----
     {

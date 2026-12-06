@@ -5,7 +5,7 @@
 // Signal flow:
 //   MIDI (notes, bend, CC1, CC11, CC74, aftertouch) and the host transport -> nabra Engine (all 56 boards, the cords
 //   of the 32 slots) at 2x or 1x the host rate -> 2x: JUCE's half-band IIR down-sampler (src/halfband.h);
-//   1x: a delay of the same latency -> out L/R.  The engine applies Master, the 20 volumes, DC block and soft clip.
+//   1x: straight -> out L/R. No latency is reported to the host.  The engine applies Master, the 20 volumes, DC block and soft clip.
 //
 // Parameters (ids and order are permanent):
 //   0 Master (0-1.5), 1 Oversample (2x / 1x), 2-21 the 20 volumes (Trang1-4, Noise1-4, Sine1-8, Wave1-4)
@@ -207,17 +207,15 @@ public:
         i.name = "nabraMPC";
         i.vendor = "blackdingus";
         i.uniqueId = MPC_FOURCC('B', 'x', 'N', 'b');
-        i.version = 300;   // 0.3.0
+        i.version = 301;   // 0.3.1
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
-        i.latencySamples = nabrampc::upstreamLatencySamples();
         return i;
     }
 
     NabraMPC() : mpc::Plugin(makeInfo())
     {
-        latency_ = info().latencySamples;
         down_[0].design(0.12f * 0.5f, -75.0f);
         down_[1].design(0.12f * 0.5f, -75.0f);
 
@@ -361,8 +359,6 @@ public:
             oversample_ = os;
             engine_.prepare(rate_ * os);
             down_[0].reset(); down_[1].reset();
-            for (auto& d : delay_) std::fill(d.begin(), d.end(), 0.0f);
-            delayPos_ = 0;
             patchDirty_.store(true);   // Engine::setPatch computes the Cap cord coefficient from the engine rate
         }
         if (patchDirty_.exchange(false)) rebuildPatch();   // waits while the worker moves cords (editSeq_ odd)
@@ -524,17 +520,9 @@ private:
             if (outR) down_[1].process(bufR_.data(), outR, n);
             return;
         }
-        // 1x: delay by the same latency, so the plugin's latency never changes
-        const int len = (int)delay_[0].size();
-        for (int i = 0; i < n; ++i)
-        {
-            const int rd = (delayPos_ + len - latency_) % len;
-            delay_[0][(size_t)delayPos_] = bufL_[(size_t)i];
-            delay_[1][(size_t)delayPos_] = bufR_[(size_t)i];
-            outL[i] = latency_ > 0 ? delay_[0][(size_t)rd] : bufL_[(size_t)i];
-            if (outR) outR[i] = latency_ > 0 ? delay_[1][(size_t)rd] : bufR_[(size_t)i];
-            delayPos_ = (delayPos_ + 1) % len;
-        }
+        // 1x: straight out (no latency is reported, so no delay matches 2x)
+        std::copy(bufL_.begin(), bufL_.begin() + n, outL);
+        if (outR) std::copy(bufR_.begin(), bufR_.begin() + n, outR);
     }
 
     void rebuildPatch()
@@ -609,11 +597,9 @@ private:
     std::atomic<bool> patchDirty_{true};
     std::atomic<unsigned> editSeq_{0};
     double rate_ = 44100.0;
-    int oversample_ = -1, latency_ = 0;
+    int oversample_ = -1;
     nabrampc::HalfbandDown down_[2];
     std::array<float, 2 * kChunk> bufL_{}, bufR_{};
-    std::array<std::array<float, 64>, 2> delay_{};
-    int delayPos_ = 0;
 
     // mix shadow
     std::array<float, kMixCount> mixNorm_{};

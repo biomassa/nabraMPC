@@ -64,7 +64,6 @@ A program sets the cords and the number of cords. Master, Oversample and the vol
 
 - Notes, pitch bend, mod wheel (CC1), expression (CC11), CC74 and aftertouch go to the MIDI boards (Kee, Duo,
   Wheel). Tick follows the tempo and the play state of the MPC.
-- The plugin tells the MPC a latency of 3 samples, as nabra does (see knownIssues.md).
 
 ## Build and test
 
