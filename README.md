@@ -32,17 +32,20 @@ Blasser: 56 boards and cords between their jacks. The MPC version has the whole 
 
 ### CORDS
 
-- The grid shows the 56 boards. Amber is the From board of the selected cord, cyan is its To board. Light grey
-  boards have a cord. A dot in the top right corner marks a board that goes to the output mix.
+- The grid shows the 56 boards. Amber is the From board of the selected cord, cyan is its To board. The other boards
+  show their part in the patch: green boards are only sources of cords, magenta boards are only destinations, violet
+  boards are both. A dot in the top right corner marks a board that goes to the output mix.
 - FROM and TO select the end of the cord that you change. The strip to their right shows the jacks of that board.
-  The jack of the selected cord is amber.
-- To change an end: tap a board, then tap a jack. The tapped board has an outline until you tap a jack. After you
-  tap a From jack, TO becomes active.
+  The jack of the selected cord is amber on FROM and cyan on TO. The other jacks that have a cord are green on FROM
+  and magenta on TO.
+- To change an end: tap a board, then tap a jack. The tapped board has an outline until you tap a jack. The end does
+  not change: tap TO to change the To end.
 - While TO is active, the boards that have no inputs are dark.
 - Wire, 1k, 10k, 100k, Cap and Diode set the cord type.
 - ADD adds an empty cord at the end of the list and selects it. DELETE removes the selected cord. The cords below it
   move up.
-- The list shows 5 cords: number, From, cord type, To. Tap a row to select the cord. Drag the list to scroll it.
+- The list shows 5 cords: number, From (green), cord type, To (magenta). Tap a row to select the cord. Drag the list
+  to scroll it.
 - Q-Links: 13 From Board, 14 From Jack, 15 To Board, 16 To Jack, 9 Cord, 10 scrolls the list. A Board Q-Link keeps
   the jack number. Its first step is Off.
 

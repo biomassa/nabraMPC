@@ -65,6 +65,8 @@ enum Param {
     kCordsTX = kRowSel0 + kListRows, kCordsTY, kPatchTX, kPatchTY,
     kCordsBar0, kPatchBar0 = kCordsBar0 + 2 * kBarPieces,
     kJackLit = kPatchBar0 + 2 * kBarPieces,     // the lit jack of the strip (kJackSel is only the tap)
+    kJackUsed0,                                 // 0.3.0: 1 = this jack of the strip has a cord (8)
+    kJackUsedEnd = kJackUsed0 + kMaxJacks - 1,
     kParamCount
 };
 constexpr int kPanel0 = kPick;
@@ -205,7 +207,7 @@ public:
         i.name = "nabraMPC";
         i.vendor = "blackdingus";
         i.uniqueId = MPC_FOURCC('B', 'x', 'N', 'b');
-        i.version = 200;   // 0.2.0
+        i.version = 300;   // 0.3.0
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -281,7 +283,7 @@ public:
         addParam(mpc::intParam("jackcount", "Jacks", 0, kMaxJacks, 0));
         addParam(mpc::intParam("action", "Action", 0, 2, 0));
         for (int j = 0; j < kMaxJacks; ++j) addParam(mpc::floatParam(("jacktext" + std::to_string(j + 1)).c_str(), ("Jack " + std::to_string(j + 1)).c_str(), 0.f, 1.f, 0.f));
-        for (int c = 0; c < kNumCells; ++c) addParam(mpc::intParam(("tile" + std::to_string(c + 1)).c_str(), ("Tile " + std::to_string(c + 1)).c_str(), 0, 10, 0));
+        for (int c = 0; c < kNumCells; ++c) addParam(mpc::intParam(("tile" + std::to_string(c + 1)).c_str(), ("Tile " + std::to_string(c + 1)).c_str(), 0, 16, 0));
         for (const char* col : {"num", "from", "cord", "to", "sel"})
             for (int r = 0; r < kListRows; ++r)
                 addParam(mpc::floatParam((std::string("row") + col + std::to_string(r + 1)).c_str(), ("Row " + std::to_string(r + 1) + " " + col).c_str(), 0.f, 1.f, 0.f));
@@ -299,6 +301,7 @@ public:
                 addParam(mpc::floatParam((tag + "bar" + std::to_string(b + 1) + "y").c_str(), (tag + " Bar " + std::to_string(b + 1) + " Y").c_str(), 0.f, 1.f, 0.f));
             }
         addParam(mpc::intParam("jacklit", "Jack Lit", 0, kMaxJacks, 0));
+        for (int k = 0; k < kMaxJacks; ++k) addParam(mpc::intParam(("jackused" + std::to_string(k + 1)).c_str(), ("Jack Used " + std::to_string(k + 1)).c_str(), 0, 1, 0));
 
         // ----- programs: the mix values are listed (setProgram sets them) but put back in parameterChanged.
         // After the slots: the 0.1.0 panel at rest, then the cord count and the selection (cord 1).
@@ -638,7 +641,7 @@ private:
     std::string fromJackLabel_, toJackLabel_;   // worker only
 };
 
-static_assert(kOldEnd == 202 && kParamCount == 369, "parameter count");
+static_assert(kOldEnd == 202 && kParamCount == 377, "parameter count");
 thread_local bool NabraMPC::restoring_ = false;
 
 void NabraMPC::work()
@@ -795,8 +798,7 @@ void NabraMPC::uiPass()
             const auto& js = jacksByCell(endTo_)[(size_t)viewCell_];
             if (k <= (int)js.size())
             {
-                setSlotValue(kSlot0 + 3 * sel_ + (endTo_ ? 1 : 0), js[(size_t)(k - 1)]);
-                if (!endTo_) { endTo_ = true; uiSetInt(kEnd, 1); }   // U13: after a From jack, TO
+                setSlotValue(kSlot0 + 3 * sel_ + (endTo_ ? 1 : 0), js[(size_t)(k - 1)]);   // the end stays: only FROM and TO switch it
             }
         }
     }
@@ -853,31 +855,38 @@ void NabraMPC::uiPass()
     const auto& js = viewCell_ >= 0 ? jacksByCell(endTo_)[(size_t)viewCell_] : none;
     uiSetInt(kJackCount, (int)std::min<size_t>(js.size(), kMaxJacks));
     uiSetInt(kJackLit, viewCell_ >= 0 && viewCell_ == activeCell ? endJackNo(sel_, endTo_) : 0);
-    // the tiles (U30): From amber 2 > To cyan 3 > dim 4 (no inputs while TO) > cabled 1 > 0.
+    // the jacks of the strip that have a cord (on the active end's side)
+    for (int k = 0; k < kMaxJacks; ++k)
+    {
+        bool used = false;
+        if (k < (int)js.size())
+            for (int s = 0; s < count_ && !used; ++s) used = (endTo_ ? slotTo(s) : slotFrom(s)) == js[(size_t)k];
+        uiSetInt(kJackUsed0 + k, used ? 1 : 0);
+    }
+    // the tiles (U30): From amber 2 > To cyan 3 > dim 4 (no inputs while TO) > the role in the patch:
+    // source only 1, destination only 5, both 6 > 0.
     // A tapped board whose jack is not picked yet (pending) gets an outline in the colour of the active end:
-    // FROM: 5 dark, 6 cabled, 7 To cyan; TO: 8 dark, 9 cabled, 10 From amber.
+    // FROM: 7 dark, 8 source, 9 destination, 10 both, 11 To cyan; TO: 12 dark, 13 .. 15, 16 From amber.
     const int pendingCell = any && viewCell_ >= 0 && viewCell_ != activeCell ? viewCell_ : -1;
-    bool cabled[kNumCells] = {};
+    bool isSrc[kNumCells] = {}, isDst[kNumCells] = {};
     for (int s = 0; s < count_; ++s)
     {
         const int a = endCell(s, false), b = endCell(s, true);
-        if (a >= 0) cabled[a] = true;
-        if (b >= 0) cabled[b] = true;
+        if (a >= 0) isSrc[a] = true;
+        if (b >= 0) isDst[b] = true;
     }
     for (int c = 0; c < kNumCells; ++c)
     {
         int st = 0;
         if (any)
         {
+            const int role = isSrc[c] && isDst[c] ? 3 : isDst[c] ? 2 : isSrc[c] ? 1 : 0;   // 0 none, 1 source, 2 destination, 3 both
             if (c == fromCell) st = 2;
             else if (c == toCell) st = 3;
             else if (endTo_ && !hasInputs(c)) st = 4;
-            else if (cabled[c]) st = 1;
+            else st = role == 3 ? 6 : role == 2 ? 5 : role;
             if (c == pendingCell)
-            {
-                const int base = st == 0 ? 0 : st == 1 ? 1 : 2;   // the other end's colour -> 2
-                st = (endTo_ ? 8 : 5) + base;
-            }
+                st = (endTo_ ? 12 : 7) + (st == 2 || st == 3 ? 4 : role);   // the other end's colour -> 4
         }
         uiSetInt(kTile0 + c, st);
     }

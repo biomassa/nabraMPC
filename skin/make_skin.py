@@ -35,8 +35,9 @@ CORDS_TX, PATCH_TX = ROW_SEL0 + ROWS, ROW_SEL0 + ROWS + 2
 CORDS_BAR0 = PATCH_TX + 2
 PATCH_BAR0 = CORDS_BAR0 + 20
 JACK_LIT = PATCH_BAR0 + 20
-PARAMS = JACK_LIT + 1
-assert PARAMS == 369
+JACK_USED0 = JACK_LIT + 1
+PARAMS = JACK_USED0 + NJ
+assert PARAMS == 377
 CORDS_ROWS = 5
 # the boards in cell order: name, tapestry column, row, reaches the output (a Vol pot, or Out1)
 CELLS = [("Kee1", 0, 0, 0),("Duo1", 0, 1, 0),("Wheel1", 0, 2, 0),("Tick1", 0, 3, 0),("Slope1", 1, 0, 0),("Slope2", 1, 1, 0),("Port1", 1, 2, 0),("Port2", 1, 3, 0),("Slope3", 2, 0, 0),("Slope4", 2, 1, 0),("Slope5", 2, 2, 0),("Slope6", 2, 3, 0),("Shot1", 3, 0, 0),("Shot2", 3, 1, 0),("Shot3", 3, 2, 0),("Shot4", 3, 3, 0),("Dust1", 4, 0, 0),("Dust2", 4, 1, 0),("Stair1", 4, 2, 0),("Stair2", 4, 3, 0),("Rand1", 5, 0, 0),("Rand2", 5, 1, 0),("Trand1", 5, 2, 0),("Trand2", 5, 3, 0),("Swoop1", 6, 0, 0),("Swoop2", 6, 1, 0),("Swoop3", 6, 2, 0),("Swoop4", 6, 3, 0),("Pulse1", 7, 0, 0),("Pulse2", 7, 1, 0),("Pulse3", 7, 2, 0),("Pulse4", 7, 3, 0),("Trang1", 8, 0, 1),("Trang2", 8, 1, 1),("Trang3", 8, 2, 1),("Trang4", 8, 3, 1),("Noise1", 9, 0, 1),("Noise2", 9, 1, 1),("Noise3", 9, 2, 1),("Noise4", 9, 3, 1),("Sine1", 10, 0, 1),("Sine2", 10, 1, 1),("Sine3", 10, 2, 1),("Sine4", 10, 3, 1),("Sine5", 11, 0, 1),("Sine6", 11, 1, 1),("Sine7", 11, 2, 1),("Sine8", 11, 3, 1),("Wave1", 12, 0, 1),("Wave2", 12, 1, 1),("Wave3", 12, 2, 1),("Wave4", 12, 3, 1),("Pow1", 13, 0, 0),("Pow2", 13, 1, 0),("Pow3", 13, 2, 0),("Out1", 13, 3, 1),]
@@ -95,19 +96,25 @@ OVERLAY = '''{"key": "knob overlay", "value": {"version": 2, "actions": [],
 # ----- colours (mockups cords_columns.png / patch_columns_shared.png) -----
 BGC = (0x1e, 0x1d, 0x1e)
 AMBER, CYAN, OFF = (0xd9, 0xa6, 0x4d), (0x4d, 0xc4, 0xd9), (0x3a, 0x3a, 0x3c)
-LIGHT, DARK, DIM = (0x9a, 0x9a, 0x9c), (0x2c, 0x2c, 0x2e), (0x23, 0x23, 0x24)
+DARK, DIM = (0x2c, 0x2c, 0x2e), (0x23, 0x23, 0x24)
 INK, WHITE, GREY, DIMTXT = (0x1e, 0x1d, 0x1e), (0xe4, 0xe4, 0xe6), (0x8a, 0x8a, 0x8c), (0x55, 0x55, 0x57)
-# tile states (src: 0 uncabled, 1 cabled, 2 selected From, 3 selected To, 4 no inputs while TO)
-TILE_STATES = [(DARK, GREY), (LIGHT, INK), (AMBER, INK), (CYAN, INK), (DIM, DIMTXT)]
+# the role of a board in the whole patch: source only, destination only, both
+SRC, DST, BOTH = (0x4f, 0x8a, 0x4c), (0xa8, 0x55, 0x9e), (0x7c, 0x72, 0xc4)
+# tile states (src: 0 no cord, 1 source, 2 selected From, 3 selected To, 4 no inputs while TO, 5 destination, 6 both)
+TILE_STATES = [(DARK, GREY), (SRC, INK), (AMBER, INK), (CYAN, INK), (DIM, DIMTXT), (DST, INK), (BOTH, INK)]
 # a tapped board whose jack is not picked yet: an outline in the active end's colour
-# (src: FROM 5 dark, 6 cabled, 7 To cyan; TO 8 dark, 9 cabled, 10 From amber)
-TILE_STATES += [(bg, fg, AMBER) for bg, fg in TILE_STATES[0:2] + [TILE_STATES[3]]]
-TILE_STATES += [(bg, fg, CYAN) for bg, fg in TILE_STATES[0:3]]
+# (src: FROM 7 dark, 8 source, 9 destination, 10 both, 11 To cyan; TO 12 .. 15, 16 From amber)
+TILE_STATES += [(bg, fg, AMBER) for bg, fg in [TILE_STATES[i] for i in (0, 1, 5, 6, 3)]]
+TILE_STATES += [(bg, fg, CYAN) for bg, fg in [TILE_STATES[i] for i in (0, 1, 5, 6, 2)]]
 TILE_STATES = [t if len(t) == 3 else t + (None,) for t in TILE_STATES]
 TILE_FRAMES = len(TILE_STATES)
-assert TILE_FRAMES == 11
+assert TILE_FRAMES == 17
 OUTLINE = 3
 TILE_W, TILE_H = 86, 48
+
+
+def argb(c):
+    return "ff%02x%02x%02x" % c
 
 
 def font(size):
@@ -115,7 +122,7 @@ def font(size):
 
 
 def tile_strip(path, name, mix):
-    """One board tile as an 11-frame vertical film strip; a dot in the top right corner marks a board that reaches the output."""
+    """One board tile as a 17-frame vertical film strip; a dot in the top right corner marks a board that reaches the output."""
     from PIL import Image, ImageDraw
     im = Image.new("RGBA", (TILE_W, TILE_H * TILE_FRAMES), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -192,10 +199,16 @@ class Pages:
             rect = "%d 222 126 52" % x
             shown = "RangedEnabling/%d/%d/%d/Parameter %d" % (k, NJ, NJ + 1, JACK_COUNT)
             lit = "IndexedEnabling/%d/%d/Parameter %d" % (k, NJ + 1, JACK_LIT)
+            used = "IndexedEnabling/1/2/Parameter %d" % (JACK_USED0 + i)
+            mid = "horizontallyCentred verticallyCentred"
             out.append(self.image("jbg%d" % i, "ff3a3a3c", "", rect, [shown]))
-            out.append(self.label("jtx%d" % i, JACK_TEXT0 + i, rect, 22, "ffe4e4e6", "horizontallyCentred verticallyCentred", [shown]))
-            out.append(self.image("jhi%d" % i, "ffd9a64d", "", rect, [shown, lit]))
-            out.append(self.label("jtd%d" % i, JACK_TEXT0 + i, rect, 22, "ff1e1d1e", "horizontallyCentred verticallyCentred", [shown, lit]))
+            out.append(self.label("jtx%d" % i, JACK_TEXT0 + i, rect, 22, "ffe4e4e6", mid, [shown]))
+            # a jack with a cord: the source hue on FROM, the destination hue on TO; the selected cord's jack: amber / cyan
+            for layer, cond, cols in (("ju", used, (SRC, DST)), ("jhi", lit, (AMBER, CYAN))):
+                for e, c in enumerate(cols):
+                    end = "IndexedEnabling/%d/2/Parameter %d" % (e, END)
+                    out.append(self.image("%s%d_%d" % (layer, e, i), argb(c), "", rect, [shown, cond, end]))
+                    out.append(self.label("%st%d_%d" % (layer, e, i), JACK_TEXT0 + i, rect, 22, argb(INK), mid, [shown, cond, end]))
             out.append(self.button("jack%d" % i, JACK_SEL, clear, clear, k, NJ + 1, rect, [shown]))
         return out
 
@@ -228,8 +241,9 @@ class Pages:
             cord = "IndexedEnabling/1/3/Parameter %d" % (ROW_SEL0 + r)
             sel = "IndexedEnabling/2/3/Parameter %d" % (ROW_SEL0 + r)
             top.append(self.image("%s_ar%d" % (tag, r), "0", arrow, rect, [cord]))
-            for c, (p0, cx, cw) in enumerate(cols):
-                top.append(self.label("%s_c%d_%d" % (tag, c, r), p0 + r, "%d %d %d 52" % (x + cx, y, cw), px, "ffe4e4e6", vis=[cord]))
+            for c, (p0, cx, cw) in enumerate(cols):   # From names in the source hue, To names in the destination hue
+                colour = argb(SRC) if c == 1 else argb(DST) if c == 3 else "ffe4e4e6"
+                top.append(self.label("%s_c%d_%d" % (tag, c, r), p0 + r, "%d %d %d 52" % (x + cx, y, cw), px, colour, vis=[cord]))
             top.append(self.image("%s_hi%d" % (tag, r), "0", arrow_d, rect, [sel]))
             for c, (p0, cx, cw) in enumerate(cols):
                 top.append(self.label("%s_d%d_%d" % (tag, c, r), p0 + r, "%d %d %d 52" % (x + cx, y, cw), px, "ff1e1d1e", vis=[sel]))

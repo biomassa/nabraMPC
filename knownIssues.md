@@ -2,9 +2,9 @@
 
 ## Not tested on the MPC
 
-- Version 0.2.0 is tested on the desktop only (host simulator and `tests/run.sh`).
+- Version 0.3.0 is tested on the desktop only (host simulator and `tests/run.sh`).
 - Not measured: the CPU load on the MPC. A bench of the engine on the MPC One G2 (one A76 core) is in the port study.
-- Not measured: the time to insert the plugin (369 parameters).
+- Not measured: the time to insert the plugin (377 parameters).
 - Not measured: the order of the host calls when a project loads (program number and saved state). For 1 s after
   the saved state loads, a selection of the saved program number changes nothing, so the cords of the project stay.
 

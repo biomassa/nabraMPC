@@ -5,6 +5,20 @@ This file records all notable changes to nabraMPC.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0]
+
+### Added
+
+- CORDS: the board tiles show the part of each board in the patch: source only (green), destination only (magenta),
+  or both (violet).
+- CORDS: the jacks that have a cord are green on FROM and magenta on TO.
+
+### Changed
+
+- CORDS: a tap on a From jack does not change the end to TO. Only FROM and TO change the end.
+- CORDS: the jack of the selected cord is cyan on TO.
+- CORDS and PATCH: the From names are green and the To names are magenta.
+
 ## [0.2.0]
 
 ### Added

@@ -105,7 +105,7 @@ int main()
     // ----- parameters -----
     {
         Run r;
-        CHECK(r.p.numParams() == 369, "%d parameters", r.p.numParams());
+        CHECK(r.p.numParams() == 377, "%d parameters", r.p.numParams());
         CHECK(r.p.numPrograms() == 8, "%d programs", r.p.numPrograms());
         for (int k = 0; k < kNumKnobs; ++k) std::printf("%s%s", k ? ", " : "Volumes: ", r.p.param(kVol0 + k).name.c_str());
         std::printf("\n");
@@ -256,9 +256,15 @@ int main()
         CHECK(row(6) == "7|Trang1 OBJET A|100k|Sine5 fm", "row 7 '%s'", row(6).c_str());
         CHECK(row(7) == "|||", "row 8 '%s'", row(7).c_str());
         CHECK(r.p.getNormalised(kRowSel0) == 1.0f && r.p.getNormalised(kRowSel0 + 1) == 0.5f && r.p.getNormalised(kRowSel0 + 7) == 0.0f, "row flags");
-        // tiles (U30): cord 1 Kee1 -> Sine5; Trang1 and Port1 cabled
-        CHECK(tile("Kee1") == 2 && tile("Sine5") == 3 && tile("Trang1") == 1 && tile("Port1") == 1 && tile("Slope1") == 0,
+        // tiles (U30): cord 1 Kee1 -> Sine5; Trang1 and Port1 are sources and destinations (6)
+        CHECK(tile("Kee1") == 2 && tile("Sine5") == 3 && tile("Trang1") == 6 && tile("Port1") == 6 && tile("Slope1") == 0,
               "tiles Kee1 %d Sine5 %d Trang1 %d Port1 %d Slope1 %d", tile("Kee1"), tile("Sine5"), tile("Trang1"), tile("Port1"), tile("Slope1"));
+        // the roles: with cord 2 (Kee1 -> Trang1) selected, Sine5 is a destination only (5); with cord 4 (Port1 -> Sine5), Kee1 a source only (1)
+        setInt(kSel, 1);
+        CHECK(tile("Sine5") == 5 && tile("Kee1") == 2 && tile("Trang1") == 3, "roles, cord 2: Sine5 %d Kee1 %d Trang1 %d", tile("Sine5"), tile("Kee1"), tile("Trang1"));
+        setInt(kSel, 3);
+        CHECK(tile("Kee1") == 1 && tile("Port1") == 2 && tile("Sine5") == 3, "roles, cord 4: Kee1 %d Port1 %d", tile("Kee1"), tile("Port1"));
+        setInt(kSel, 0);
         // the jack strip: From = Kee1 outputs, KEY lit; the knobs
         CHECK(r.p.getInt(kJackCount) == (int)jacksByCell(false)[(size_t)cellOf("Kee1")].size() && r.p.getInt(kJackLit) == 1 && text(kJackText0) == "KEY",
               "strip: %d jacks, lit %d, first '%s'", r.p.getInt(kJackCount), r.p.getInt(kJackLit), text(kJackText0).c_str());
@@ -269,24 +275,32 @@ int main()
         CHECK(tile("Pow1") == 4 && tile("Duo1") == 4 && tile("Kee1") == 2 && tile("Slope1") == 0, "TO tiles Pow1 %d Duo1 %d Kee1 %d", tile("Pow1"), tile("Duo1"), tile("Kee1"));
         setInt(kBoardTap, cellOf("Pow1") + 1);   // ignored while TO
         CHECK(r.p.getInt(kBoardTap) == 0 && r.p.getInt(kJackCount) == (int)jacksByCell(true)[(size_t)cellOf("Sine5")].size(), "Pow1 tap while TO changed the strip");
-        // FROM: a tile tap shows Port1's jacks, nothing lit, the cord unchanged (U28); a jack tap sets it and switches to TO (U13)
+        // the jack strip marks the jacks that have a cord: Sine5's inputs while TO (key: cord 1, env A: cord 4, fm: cord 7)
+        {
+            int used = 0;
+            for (int k = 0; k < r.p.getInt(kJackCount); ++k)
+                if (r.p.getInt(kJackUsed0 + k)) { ++used; CHECK(text(kJackText0 + k) == "key" || text(kJackText0 + k) == "env A" || text(kJackText0 + k) == "fm", "used To jack '%s'", text(kJackText0 + k).c_str()); }
+            CHECK(used == 3, "TO: %d used jacks on Sine5 (want 3)", used);
+        }
+        // FROM: a tile tap shows Port1's jacks, nothing lit, the cord unchanged (U28); a jack tap sets it, FROM stays
         setInt(kEnd, 0);
         setInt(kBoardTap, cellOf("Port1") + 1);
         CHECK(r.p.getInt(kJackCount) == 2 && r.p.getInt(kJackLit) == 0 && text(kJackText0) == "OUT A" && from(0) == "Kee1 KEY",
               "Port1 tap: %d jacks, lit %d, '%s', From 1 %s", r.p.getInt(kJackCount), r.p.getInt(kJackLit), text(kJackText0).c_str(), from(0).c_str());
-        CHECK(tile("Port1") == 6 && tile("Kee1") == 2, "pending outline: Port1 %d (want 6 = cabled + amber outline), Kee1 %d", tile("Port1"), tile("Kee1"));
+        CHECK(tile("Port1") == 10 && tile("Kee1") == 2, "pending outline: Port1 %d (want 10 = both + amber outline), Kee1 %d", tile("Port1"), tile("Kee1"));
+        CHECK(r.p.getInt(kJackUsed0) == 1 && r.p.getInt(kJackUsed0 + 1) == 0, "Port1 outputs used: OUT A %d OUT B %d", r.p.getInt(kJackUsed0), r.p.getInt(kJackUsed0 + 1));
         setInt(kJackSel, 2);
-        CHECK(from(0) == "Port1 OUT B" && r.p.getInt(kEnd) == 1, "jack tap: From 1 %s, end %d", from(0).c_str(), r.p.getInt(kEnd));
-        CHECK(r.p.getInt(kJackLit) >= 1 && r.p.getInt(kJackSel) == 0 && text(kJackText0 + r.p.getInt(kJackLit) - 1) == "key", "after the From pick the strip shows To: lit %d", r.p.getInt(kJackLit));
+        CHECK(from(0) == "Port1 OUT B" && r.p.getInt(kEnd) == 0, "jack tap: From 1 %s, end %d (want FROM to stay)", from(0).c_str(), r.p.getInt(kEnd));
+        CHECK(r.p.getInt(kJackLit) == 2 && r.p.getInt(kJackSel) == 0 && text(kJackText0 + 1) == "OUT B", "after the From pick the strip shows Port1: lit %d", r.p.getInt(kJackLit));
+        CHECK(r.p.getInt(kJackUsed0 + 1) == 1, "OUT B used after the pick: %d", r.p.getInt(kJackUsed0 + 1));
         r.render(128);
         CHECK(r.p.cables()[0].src.cell == cellOf("Port1"), "patch did not follow the jack tap");
         CHECK(tile("Port1") == 2, "Port1 after the pick: %d (want 2, no outline)", tile("Port1"));
-        // a tap on the lit From jack also switches to TO
-        setInt(kEnd, 0);
+        // a tap on the lit From jack changes nothing: only FROM and TO switch the end
         {
             const int lit = r.p.getInt(kJackLit);
             setInt(kJackSel, lit);
-            CHECK(lit == 2 && from(0) == "Port1 OUT B" && r.p.getInt(kEnd) == 1, "lit jack tap: lit %d, From 1 %s, end %d", lit, from(0).c_str(), r.p.getInt(kEnd));
+            CHECK(lit == 2 && from(0) == "Port1 OUT B" && r.p.getInt(kEnd) == 0, "lit jack tap: lit %d, From 1 %s, end %d", lit, from(0).c_str(), r.p.getInt(kEnd));
         }
         // knobs (U29): From Board -> Slope3 keeps jack 2; Off; To Jack clamps; Cord
         setInt(kFromBoard, cellOf("Slope3") + 1);
@@ -303,7 +317,7 @@ int main()
               r.p.getInt(kCordsInUse), r.p.getInt(kSel), r.p.getInt(kEnd));
         CHECK(r.p.scroll_ == 3, "ADD did not scroll to cord 8 (scroll %d)", r.p.scroll_);
         CHECK(row(4) == "8|Off|Wire|Off", "ADD row '%s'", row(4).c_str());
-        CHECK(tile("Port1") == 1 && tile("Kee1") == 1, "ADD: no tile lit as selected");
+        CHECK(tile("Port1") == 6 && tile("Kee1") == 1, "ADD: no tile lit as selected: Port1 %d Kee1 %d", tile("Port1"), tile("Kee1"));
         // the unfinished cord survives a reload (U35)
         {
             std::vector<uint8_t> chunk = r.p.internalSaveState();
