@@ -7,6 +7,8 @@
 - Not measured: the time to insert the plugin (377 parameters).
 - Not measured: the order of the host calls when a project loads (program number and saved state). For 1 s after
   the saved state loads, a selection of the saved program number changes nothing, so the cords of the project stay.
+- Not known: what the MPC does with automation recorded before 0.4.0 on a parameter that can no longer be
+  automated. Not tested on the MPC.
 
 ## Programs
 

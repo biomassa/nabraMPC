@@ -207,7 +207,7 @@ public:
         i.name = "nabraMPC";
         i.vendor = "blackdingus";
         i.uniqueId = MPC_FOURCC('B', 'x', 'N', 'b');
-        i.version = 301;   // 0.3.1
+        i.version = 400;   // 0.4.0
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -300,6 +300,24 @@ public:
             }
         addParam(mpc::intParam("jacklit", "Jack Lit", 0, kMaxJacks, 0));
         for (int k = 0; k < kMaxJacks; ++k) addParam(mpc::intParam(("jackused" + std::to_string(k + 1)).c_str(), ("Jack Used " + std::to_string(k + 1)).c_str(), 0, 1, 0));
+        // automation targets (user 2026-12-12): Master, Oversample and the voice volumes. The patch editor
+        // (boards, jacks, cords), the lists and the screen parameters are not automatable. A name matches when it
+        // is equal after each run of digits is written as '#' ("Sine3 Vol" -> "Sine# Vol").
+        {
+            static const char* keep[] = {"Master", "Oversample", "Trang# Vol", "Noise# Vol", "Sine# Vol", "Wave# Vol"};
+            for (mpc::Param& p : params_)
+            {
+                std::string k;
+                for (size_t c = 0; c < p.name.size(); ++c)
+                {
+                    if (p.name[c] >= '0' && p.name[c] <= '9') { k += '#'; while (c + 1 < p.name.size() && p.name[c + 1] >= '0' && p.name[c + 1] <= '9') ++c; }
+                    else k += p.name[c];
+                }
+                bool ok = false;
+                for (const char* s : keep) if (k == s) { ok = true; break; }
+                p.automatable = ok;
+            }
+        }
 
         // ----- programs: the mix values are listed (setProgram sets them) but put back in parameterChanged.
         // After the slots: the 0.1.0 panel at rest, then the cord count and the selection (cord 1).

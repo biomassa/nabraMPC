@@ -65,6 +65,11 @@ A program sets the cords and the number of cords. Master, Oversample and the vol
 - Notes, pitch bend, mod wheel (CC1), expression (CC11), CC74 and aftertouch go to the MIDI boards (Kee, Duo,
   Wheel). Tick follows the tempo and the play state of the MPC.
 
+## Parameters and automation
+
+These parameters can be automated (22): Master, Oversample, Trang1-4 Vol, Noise1-4 Vol, Sine1-8 Vol, Wave1-4 Vol.
+All other parameters are saved with the project, but are not in the MPC's automation list.
+
 ## Build and test
 
 From `sdk/`: `python3 tools/build.py plugins-gpl/nabraMPC --target arm64` and `--target native`, then `plugins-gpl/nabraMPC/tests/run.sh`. After a

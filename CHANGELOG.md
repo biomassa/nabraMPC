@@ -5,6 +5,15 @@ This file records all notable changes to nabraMPC.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0]
+
+### Changed
+
+- Fewer parameters can be automated: 22 (was 377). Only the controls that change the sound or the playback are in the
+  MPC's automation list. The screen parameters (markers, touch areas, buttons, lists and texts) are no longer in the
+  list. All parameters are still saved with the project.
+  The list is in the README (Parameters and automation).
+
 ## [0.3.1]
 
 ### Changed
