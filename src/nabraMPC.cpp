@@ -207,7 +207,7 @@ public:
         i.name = "nabraMPC";
         i.vendor = "blackdingus";
         i.uniqueId = MPC_FOURCC('B', 'x', 'N', 'b');
-        i.version = 400;   // 0.4.0
+        i.version = 410;   // 0.4.1
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

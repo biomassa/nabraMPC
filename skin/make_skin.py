@@ -164,7 +164,7 @@ class Pages:
         return ui._button(name, "Parameter %d" % pidx, on, off, bid, n, rect, vis)
 
     def image(self, name, colour, image, rect, vis=None):
-        return ui._entry(name, "Image", {"version": 2, "imageType": "Regular", "colour": colour, "image": image}, rect, vis)
+        return ui._entry(name, "Image", {"version": 2, "imageType": "Regular", "colour": colour, "image": (image or "Invalid")}, rect, vis)
 
     def label(self, name, pidx, rect, px, colour, just="left verticallyCentred", vis=None):
         return ui._label(name, "Parameter %d" % pidx, "Value", rect, px, colour, just, vis)
