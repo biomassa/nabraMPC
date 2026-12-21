@@ -5,6 +5,13 @@ This file records all notable changes to nabraMPC.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1]
+
+### Fixed
+
+- The skin: the colour-only Image entries have the picture name `Invalid` (was an empty name). The MPC Plugin SDK
+  says that a picture with an empty name can crash the MPC. On the MPC One G2 the two names draw the same rectangle.
+
 ## [0.4.0]
 
 ### Changed

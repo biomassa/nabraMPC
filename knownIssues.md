@@ -1,8 +1,8 @@
 # Known issues
 
-## Not tested on the MPC
+## Not measured on the MPC
 
-- Version 0.3.1 is tested on the desktop only (host simulator and `tests/run.sh`).
+- Version 0.4.1 is installed on the MPC One G2 (MPC OS 3.11.0.12) and runs there. The tests are on the desktop (host simulator and `tests/run.sh`).
 - Not measured: the CPU load on the MPC. A bench of the engine on the MPC One G2 (one A76 core) is in the port study.
 - Not measured: the time to insert the plugin (377 parameters).
 - Not measured: the order of the host calls when a project loads (program number and saved state). For 1 s after
